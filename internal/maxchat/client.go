@@ -20,6 +20,7 @@ type session struct {
 	Owner         int64
 }
 type Status struct {
+	Verifying        bool   `json:"verifying"`
 	Saved            bool   `json:"saved"`
 	Busy             bool   `json:"busy"`
 	CodeLength       int    `json:"codeLength"`
@@ -28,15 +29,17 @@ type Status struct {
 	Name             string `json:"name"`
 }
 type Client struct {
-	st       *store.Store
-	path     string
-	emit     func(string, any)
-	mu       sync.Mutex
-	status   Status
-	cancel   context.CancelFunc
-	code     chan string
-	password chan string
-	choices  []Choice
+	OpenBrowser func(string)
+	verifyURL   string
+	st          *store.Store
+	path        string
+	emit        func(string, any)
+	mu          sync.Mutex
+	status      Status
+	cancel      context.CancelFunc
+	code        chan string
+	password    chan string
+	choices     []Choice
 }
 
 func New(st *store.Store, dir string, emit func(string, any)) *Client {

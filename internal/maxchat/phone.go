@@ -59,12 +59,31 @@ func (c *Client) waitCode(ctx context.Context, n int) (string, error) {
 }
 
 func (c *Client) authorizePhone(ctx context.Context, call callFunc, phone string) (string, error) {
-	var start struct {
-		Token      string
-		CodeLength int
-	}
-	if err := call(ctx, 17, args{"phone": phone, "type": "START_AUTH"}, &start); err != nil {
+	var challenge struct{ Link string }
+	if err := call(ctx, 224, args{"source": "auth", "identifier": phone}, &challenge); err != nil {
 		return "", err
+	}
+	request := args{"phone": phone, "type": "START_AUTH", "language": "ru"}
+	if challenge.Link != "" {
+		proof, err := c.verify(ctx, challenge.Link)
+		if err != nil {
+			return "", err
+		}
+		request["captchaToken"] = proof
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	var start struct {
+		CallOutParams *struct{}
+		Token         string
+		CodeLength    int
+	}
+	if err := call(ctx, 17, request, &start); err != nil {
+		return "", err
+	}
+	if start.CallOutParams != nil {
+		return "", errors.New("MAX требует подтверждения звонком. Для этого аккаунта войдите по QR")
 	}
 	if start.Token == "" {
 		return "", errors.New("MAX не выдал запрос кода. Попробуйте вход по QR")

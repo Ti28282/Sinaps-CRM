@@ -77,6 +77,7 @@ func (a *App) startup(ctx context.Context) {
 	a.tg = telegram.New(a.st, a.dataDir, a.emit)
 	a.wa = whatsapp.New(a.st, a.dataDir, a.emit)
 	a.mx = maxchat.New(a.st, a.dataDir, a.emit)
+	a.mx.OpenBrowser = func(page string) { runtime.BrowserOpenURL(ctx, page) }
 	if a.wa.HasSession() { // подключались раньше — восстанавливаем без QR
 		go func() { _ = a.wa.Start(ctx) }()
 	}

@@ -53,7 +53,7 @@ export default function MaxPanel({ mx, toast, done }) {
       <div className="panel-ico max-icon"><MaxIcon size={24} /></div>
       <div><h2>MAX</h2><div className="hint">{mx.name || 'Личный аккаунт · только чтение'}</div></div>
       <span style={{ marginLeft: 'auto' }} className={'chip ' + (mx.saved ? 'chip-ok' : 'chip-muted')}>
-        {mx.codeLength ? 'Введите код' : mx.passwordRequired ? 'Введите пароль' : mx.qr ? 'Ждёт QR' : mx.busy ? 'Загрузка…' : mx.saved ? 'Сессия сохранена' : 'Не подключён'}
+        {mx.verifying ? 'Проверка' : mx.codeLength ? 'Введите код' : mx.passwordRequired ? 'Введите пароль' : mx.qr ? 'Ждёт QR' : mx.busy ? 'Загрузка…' : mx.saved ? 'Сессия сохранена' : 'Не подключён'}
       </span>
     </div>
     <p className="hint">В CRM сохранятся только выбранные личные диалоги. Текст загружается по запросу, вложения обозначаются в переписке. Подключение неофициальное, возможны ограничения MAX.</p>
@@ -61,6 +61,10 @@ export default function MaxPanel({ mx, toast, done }) {
     {mx.qr && <div>
       {qr && <img width="230" height="230" alt="QR-код для входа в MAX" src={qr} />}
       <p className="hint">Откройте раздел «Устройства» в MAX на телефоне и отсканируйте код. Не передавайте его другим людям.</p>
+    </div>}
+    {mx.verifying && <div className="max-actions">
+      <p className="hint">Пройдите проверку MAX в браузере и вернитесь в CRM. Код и пароль вводите только здесь.</p>
+      <button type="button" className="btn btn-sm" onClick={() => run(api.maxOpenVerification)}>Открыть проверку в браузере</button>
     </div>}
     {mx.codeLength > 0 && <form className="max-actions" onSubmit={e => {
       e.preventDefault()

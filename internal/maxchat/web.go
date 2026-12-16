@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -49,21 +50,8 @@ func (w *wire) call(ctx context.Context, op int, payload args, out any) error {
 		if err != nil {
 			return err
 		}
-		var result struct{ Error json.RawMessage }
-		if b[1] == 3 || json.Unmarshal(raw, &result) != nil || len(result.Error) > 0 && string(result.Error) != "null" {
-			if op == 17 {
-				return errors.New("MAX отклонил запрос кода. Проверьте номер или используйте QR")
-			}
-			if op == 18 {
-				return errors.New("MAX не подтвердил код. Начните вход заново")
-			}
-			if op == 289 {
-				return errors.New("QR-код недействителен. Запросите новый код")
-			}
-			if op == 19 {
-				return errors.New("MAX отклонил вход. Удалите локальную сессию и войдите заново")
-			}
-			return fmt.Errorf("MAX отклонил запрос %d", op)
+		if err := checkResponse(op, b[1], raw); err != nil {
+			return err
 		}
 		if out != nil && json.Unmarshal(raw, out) != nil {
 			return fmt.Errorf("изменился формат ответа MAX (%d)", op)
@@ -82,7 +70,7 @@ func connect(ctx context.Context, device string) (*wire, error) {
 	}
 	conn.SetReadLimit(16 << 20)
 	w := &wire{conn: conn}
-	err = w.call(ctx, 6, args{"deviceId": device, "clientSessionId": long(time.Now().UnixMilli()), "userAgent": args{"deviceType": "WEB", "deviceName": "SINAPS CRM", "locale": "ru", "deviceLocale": "ru", "timezone": "Europe/Moscow", "appVersion": "26.11.9", "pushDeviceType": "WEBPUSH", "screen": "1440x900 1.0x", "headerUserAgent": agent, "osVersion": "Linux"}}, nil)
+	err = w.call(ctx, 6, args{"deviceId": device, "clientSessionId": long(time.Now().UnixMilli()), "userAgent": args{"deviceType": "WEB", "deviceName": "SINAPS CRM", "locale": "ru", "deviceLocale": "ru", "timezone": "Europe/Moscow", "appVersion": "26.12.4", "pushDeviceType": "WEBPUSH", "screen": "1440x900 1.0x", "headerUserAgent": agent, "osVersion": "Linux"}}, nil)
 	if err != nil {
 		conn.CloseNow()
 		return nil, err
@@ -171,4 +159,59 @@ func finishAuth(ctx context.Context, call callFunc, ask func(context.Context) (s
 		return login.Token, nil
 	}
 	return "", errors.New("MAX не выдал сессию")
+}
+
+// Surface only bounded symbolic codes. Never include server text or the raw packet.
+var symbolic = regexp.MustCompile(`^[a-zA-Z][a-zA-Z_.-]{0,62}$`)
+
+func checkResponse(op int, cmd byte, raw []byte) error {
+	var result struct {
+		Error json.RawMessage
+		Code  string
+	}
+	if json.Unmarshal(raw, &result) != nil {
+		return malformed
+	}
+	if cmd != 3 && (len(result.Error) == 0 || string(result.Error) == "null" || string(result.Error) == "false" || string(result.Error) == `""`) {
+		return nil
+	}
+	var code string
+	if json.Unmarshal(result.Error, &code) != nil {
+		var nested struct{ Code string }
+		_ = json.Unmarshal(result.Error, &nested)
+		code = nested.Code
+	}
+	if code == "" {
+		code = result.Code
+	}
+	if !symbolic.MatchString(code) {
+		code = ""
+	}
+	reason := fmt.Sprintf("MAX отклонил запрос %d", op)
+	switch op {
+	case 224:
+		reason = "MAX не смог начать проверку. Попробуйте вход по QR"
+	case 17:
+		reason = "MAX не отправил код. Попробуйте вход по QR"
+	case 18:
+		reason = "MAX не подтвердил код. Начните вход заново"
+	case 289:
+		reason = "QR-код недействителен. Запросите новый код"
+	case 19:
+		reason = "MAX отклонил вход. Проверьте сессию в настройках MAX"
+	}
+	switch lower := strings.ToLower(code); {
+	case strings.Contains(lower, "limit") || strings.Contains(lower, "flood"):
+		reason = "MAX ограничил число попыток. Подождите перед повторным входом"
+	case strings.Contains(lower, "captcha"):
+		reason = "MAX не подтвердил проверку в браузере. Попробуйте вход по QR"
+	case strings.Contains(lower, "outdated"):
+		reason = "MAX требует обновить клиент"
+	case strings.Contains(lower, "phone.invalid"):
+		reason = "MAX не принял формат номера. Проверьте код страны"
+	}
+	if code != "" {
+		reason += " (" + code + ")"
+	}
+	return errors.New(reason)
 }

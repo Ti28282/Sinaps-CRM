@@ -23,3 +23,5 @@ func (a *App) MaxLoginPhone(phone string) ([]maxchat.Choice, error) {
 	return a.mx.LoginPhone(a.ctx, phone)
 }
 func (a *App) MaxCode(code string) error { return a.mx.Code(code) }
+
+func (a *App) MaxOpenVerification() error { return a.mx.OpenVerification() }

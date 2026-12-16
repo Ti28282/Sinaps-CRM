@@ -39,8 +39,13 @@ func TestPhoneFlow(t *testing.T) {
 	})
 	call := func(_ context.Context, op int, p args, dst any) error {
 		switch op {
+		case 224:
+			if p["identifier"] != phone || p["source"] != "auth" {
+				t.Fatal("wrong verification request")
+			}
+			return json.Unmarshal([]byte(`{}`), dst)
 		case 17:
-			if p["phone"] != phone || p["type"] != "START_AUTH" {
+			if p["phone"] != phone || p["type"] != "START_AUTH" || p["language"] != "ru" {
 				t.Fatal("bad phone request")
 			}
 			return json.Unmarshal([]byte(`{"token":"temporary","codeLength":6}`), dst)
