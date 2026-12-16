@@ -22,6 +22,7 @@ type session struct {
 type Status struct {
 	Saved            bool   `json:"saved"`
 	Busy             bool   `json:"busy"`
+	CodeLength       int    `json:"codeLength"`
 	PasswordRequired bool   `json:"passwordRequired"`
 	QR               string `json:"qr"`
 	Name             string `json:"name"`
@@ -33,6 +34,7 @@ type Client struct {
 	mu       sync.Mutex
 	status   Status
 	cancel   context.CancelFunc
+	code     chan string
 	password chan string
 	choices  []Choice
 }
@@ -125,7 +127,7 @@ func (c *Client) save(s session) error {
 	return os.Rename(f.Name(), c.path)
 }
 
-func (c *Client) run(parent context.Context, allowQR bool, fn func(context.Context, callFunc, loginData) error) error {
+func (c *Client) run(parent context.Context, allowLogin bool, phone string, fn func(context.Context, callFunc, loginData) error) error {
 	c.mu.Lock()
 	if c.status.Busy {
 		c.mu.Unlock()
@@ -147,10 +149,13 @@ func (c *Client) run(parent context.Context, allowQR bool, fn func(context.Conte
 	c.emit("max:status", c.Status())
 	var s session
 	data, err := os.ReadFile(c.path)
-	if os.IsNotExist(err) && allowQR {
+	if os.IsNotExist(err) && allowLogin {
 		s.Device = uuid.NewString()
 	} else if err != nil || json.Unmarshal(data, &s) != nil || s.Token == "" || s.Device == "" || s.Owner == 0 {
 		return errors.New("войдите в MAX заново через «Подключения»")
+	}
+	if phone != "" && s.Token != "" {
+		return errors.New("сначала удалите текущую сессию MAX")
 	}
 	w, err := connect(ctx, s.Device)
 	if err != nil {
@@ -158,16 +163,20 @@ func (c *Client) run(parent context.Context, allowQR bool, fn func(context.Conte
 	}
 	defer w.conn.CloseNow()
 	if s.Token == "" {
-		qrCtx, stop := context.WithTimeout(ctx, 2*time.Minute)
-		s.Token, err = authorize(qrCtx, w.call, c.askPassword, func(q string) {
-			c.mu.Lock()
-			c.status.QR = q
-			c.mu.Unlock()
-			c.emit("max:status", c.Status())
-		})
+		loginCtx, stop := context.WithTimeout(ctx, 3*time.Minute)
+		if phone != "" {
+			s.Token, err = c.authorizePhone(loginCtx, w.call, phone)
+		} else {
+			s.Token, err = authorize(loginCtx, w.call, c.askPassword, func(q string) {
+				c.mu.Lock()
+				c.status.QR = q
+				c.mu.Unlock()
+				c.emit("max:status", c.Status())
+			})
+		}
 		stop()
 		if errors.Is(err, context.DeadlineExceeded) {
-			return errors.New("Время входа в MAX истекло. Запросите новый QR-код")
+			return errors.New("Время входа в MAX истекло. Начните вход заново")
 		}
 		if err != nil {
 			return err
@@ -196,8 +205,11 @@ func (c *Client) run(parent context.Context, allowQR bool, fn func(context.Conte
 }
 
 func (c *Client) List(ctx context.Context) ([]Choice, error) {
+	return c.list(ctx, "")
+}
+func (c *Client) list(ctx context.Context, phone string) ([]Choice, error) {
 	var list []Choice
-	err := c.run(ctx, true, func(ctx context.Context, call callFunc, l loginData) error {
+	err := c.run(ctx, true, phone, func(ctx context.Context, call callFunc, l loginData) error {
 		rows, err := catalog(ctx, call, l)
 		if err != nil {
 			return err
@@ -223,7 +235,7 @@ func (c *Client) List(ctx context.Context) ([]Choice, error) {
 // nil selection is reserved for refreshing existing CRM cards of this account.
 func (c *Client) Import(ctx context.Context, keys []string, limit int) (Result, error) {
 	var result Result
-	err := c.run(ctx, false, func(ctx context.Context, call callFunc, l loginData) error {
+	err := c.run(ctx, false, "", func(ctx context.Context, call callFunc, l loginData) error {
 		owner := l.Profile.Contact.ID
 		var selected []Choice
 		if keys == nil {

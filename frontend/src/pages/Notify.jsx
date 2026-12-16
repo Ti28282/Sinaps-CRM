@@ -64,11 +64,6 @@ export default function Notify({ toast, plugins }) {
     if (!window.confirm(`Отвязать «${d.name}»? Уведомления на этот телефон перестанут приходить.`)) return
     run('unpair', () => api.notifyUnpair(d.id), 'Телефон отвязан')
   }
-  function quit() {
-    if (!window.confirm('Выйти из CRM? Пока она выключена, сообщения не подтягиваются и уведомления на телефон не приходят.')) return
-    api.quitApp()
-  }
-
   if (!st || !vals) return <div className="page"><p className="hint">Загрузка…</p></div>
   const linked = st.devices.length > 0
   const cheki = pluginOn(plugins, 'cheki')
@@ -172,14 +167,6 @@ export default function Notify({ toast, plugins }) {
             ))}
           </div>
         </section>
-      </div>
-
-      <div className="ntf-bg">
-        <span className="hint" style={{ fontSize: 13, flex: '1 1 320px' }}>
-          Пока привязан телефон, крестик не выключает CRM, а прячет окно: она продолжает получать сообщения и слать уведомления.
-          Открыть окно снова — запусти CRM ещё раз.
-        </span>
-        <button type="button" className="btn btn-sm" onClick={quit}>Выйти из CRM</button>
       </div>
     </div>
   )

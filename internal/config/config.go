@@ -17,8 +17,9 @@ const (
 )
 
 type Config struct {
-	Theme   string                  `json:"theme"`
-	Plugins map[string]PluginConfig `json:"plugins"`
+	Background bool                    `json:"background"`
+	Theme      string                  `json:"theme"`
+	Plugins    map[string]PluginConfig `json:"plugins"`
 	// PluginsDir — папка с архивами плагинов .sinaps; пусто — <данные>/plugins.
 	PluginsDir string `json:"pluginsDir,omitempty"`
 }

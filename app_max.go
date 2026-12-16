@@ -18,3 +18,8 @@ func (a *App) MaxImport(keys []string) (maxchat.Result, error) {
 func (a *App) MaxSync() (maxchat.Result, error) { return a.mx.Import(a.ctx, nil, a.historyLimit()) }
 
 func (a *App) MaxPassword(p string) error { return a.mx.Password(p) }
+
+func (a *App) MaxLoginPhone(phone string) ([]maxchat.Choice, error) {
+	return a.mx.LoginPhone(a.ctx, phone)
+}
+func (a *App) MaxCode(code string) error { return a.mx.Code(code) }

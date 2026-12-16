@@ -381,18 +381,11 @@ func (a *App) SetWindowActive(active bool) { a.ntf.winActive.Store(active) }
 
 // ---------- работа в фоне ----------
 
-// keepInBackground — закрытие окна не должно выключать CRM: есть привязанный телефон.
+// Closing hides the window only if explicitly enabled. QuitApp always exits.
 func (a *App) keepInBackground() bool {
-	hub, ok := a.notifyHub()
-	if !ok {
-		return false
-	}
-	ds, err := hub.Devices(a.ctx)
-	return err == nil && len(ds) > 0
+	return a.cfg != nil && a.cfg.Get().Background
 }
 
-// beforeClose: пока привязан телефон, крестик прячет окно, а CRM продолжает
-// получать сообщения и слать уведомления. Совсем выйти — «Выйти из CRM».
 func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 	if a.ntf.quitting.Load() || !a.keepInBackground() {
 		return false

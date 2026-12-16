@@ -18,6 +18,8 @@ export function on(event, cb) {
 
 export const api = {
   maxStatus: () => call('MaxStatus'),
+  maxLoginPhone: phone => call('MaxLoginPhone', phone),
+  maxCode: code => call('MaxCode', code),
   maxDialogs: () => call('MaxDialogs'),
   maxPassword: p => call('MaxPassword', p),
   maxCancel: () => call('MaxCancel'),

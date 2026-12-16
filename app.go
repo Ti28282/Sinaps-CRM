@@ -175,6 +175,7 @@ func openPath(p string) error {
 }
 
 type Settings struct {
+	Background   bool   `json:"background"`
 	TgAPIID      int    `json:"tgApiId"`
 	HasAPIHash   bool   `json:"hasApiHash"`
 	TgFolderID   int    `json:"tgFolderId"`
@@ -196,7 +197,8 @@ func (a *App) GetSettings() Settings {
 		tpl = defaultTemplate
 	}
 	return Settings{
-		TgAPIID: id, HasAPIHash: a.st.Get(ctx, "tg_api_hash") != "",
+		Background: a.keepInBackground(),
+		TgAPIID:    id, HasAPIHash: a.st.Get(ctx, "tg_api_hash") != "",
 		TgFolderID: fid, TgFolderName: a.st.Get(ctx, "tg_folder_name"),
 		HistoryLimit: a.historyLimit(), AutoSync: a.st.Get(ctx, "auto_sync") != "0",
 		DailyLimit: a.dailyLimit(), Template: tpl,
@@ -204,12 +206,21 @@ func (a *App) GetSettings() Settings {
 }
 
 type SettingsPatch struct {
+	Background   *bool `json:"background"`
 	HistoryLimit *int  `json:"historyLimit"`
 	AutoSync     *bool `json:"autoSync"`
 	DailyLimit   *int  `json:"dailyLimit"`
 }
 
 func (a *App) SaveSettings(p SettingsPatch) error {
+	if p.Background != nil {
+		if a.cfg == nil {
+			return errors.New("настройки недоступны")
+		}
+		if _, err := a.cfg.Update(func(cfg *config.Config) { cfg.Background = *p.Background }); err != nil {
+			return err
+		}
+	}
 	if p.HistoryLimit != nil {
 		_ = a.st.Set(a.ctx, "history_limit", strconv.Itoa(clamp(*p.HistoryLimit, 20, 2000)))
 	}

@@ -29,12 +29,48 @@ export default function Settings({ settings, reloadSettings, toast, plugins, set
 
       <div className="narrow" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
         {tab === 'appearance' && <Appearance toast={toast} />}
+        {settings && <WindowSettings settings={settings} reloadSettings={reloadSettings} toast={toast} />}
         {tab === 'sync' && <Sync settings={settings} reloadSettings={reloadSettings} toast={toast} />}
         {tab === 'data' && <DataIO toast={toast} />}
         {tab === 'plugins' && <Plugins plugins={plugins} setPlugins={setPlugins} toast={toast} openPage={openPage} />}
       </div>
     </div>
   )
+}
+
+function WindowSettings({ settings, reloadSettings, toast }) {
+  const [saving, setSaving] = useState(false)
+  const enabled = !!settings.background
+  async function toggle() {
+    setSaving(true)
+    try {
+      await api.saveSettings({ background: !enabled })
+      await reloadSettings()
+    } catch (e) { toast(errText(e), 'err') }
+    finally { setSaving(false) }
+  }
+  function quit() {
+    if (window.confirm('Полностью выйти из CRM? Синхронизация и уведомления остановятся до следующего запуска.')) {
+      api.quitApp().catch(e => toast(errText(e), 'err'))
+    }
+  }
+  return <section className="panel">
+    <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+      <div>
+        <h2>Работать в фоне</h2>
+        <p className="hint" id="background-hint" style={{ marginTop: 6 }}>
+          {enabled ? 'Крестик скроет окно. Чтобы вернуть его, снова запустите CRM.' :
+            'Крестик полностью закроет CRM, даже если привязан телефон.'}
+        </p>
+      </div>
+      <button type="button" role="switch" aria-label="Работать в фоне" aria-describedby="background-hint"
+        className="switch" aria-checked={enabled} disabled={saving} onClick={toggle}><span /></button>
+    </div>
+    <div className="row" style={{ justifyContent: 'space-between' }}>
+      <span className="hint">Полный выход остановит синхронизацию и уведомления.</span>
+      <button className="btn btn-sm" type="button" disabled={saving} onClick={quit}>Выйти из CRM</button>
+    </div>
+  </section>
 }
 
 function Appearance({ toast }) {

@@ -28,7 +28,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 13, G: 14, B: 17, A: 255},
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
-		// плагин «Уведомления»: пока привязан телефон, крестик прячет окно, CRM работает в фоне
+		// Режим закрытия задаётся в настройках приложения.
 		OnBeforeClose: app.beforeClose,
 		// повторный запуск не открывает вторую CRM, а показывает спрятанное окно
 		SingleInstanceLock: &options.SingleInstanceLock{

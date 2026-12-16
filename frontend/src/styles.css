@@ -641,7 +641,6 @@ body.dragging-card, body.dragging-card * { cursor: grabbing !important; user-sel
 .ntf-row b { display: block; font-size: 14px; font-weight: 500; }
 .ntf-row small { display: block; font-size: 12px; color: var(--muted-2); margin-top: 3px; }
 .ntf-row.off b { color: var(--muted-2); }
-.ntf-bg { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 18px; border: 1px dashed var(--line-3); }
 @media (max-width: 1000px) { .ntf-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- «Чеки»: файл чека и просмотр ---------- */

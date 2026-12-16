@@ -85,6 +85,7 @@ let savedTheme = 'dark'
 try { savedTheme = localStorage.getItem('sinaps-theme') || 'dark' } catch {}
 const hiddenExt = new Set()
 let mx = {}
+let demoLogin
 const maxDemo = [{ key: '17:18', name: 'Студия Линия' }, { key: '17:19', name: 'Елена' }]
 let waStatus = { state: 'off' }
 const setWa = (s) => { waStatus = s; emit('wa:status', s) }
@@ -214,7 +215,7 @@ function demoReport(chatId, period, kind) {
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 let bc = { running: false, total: 0, done: 0, failed: 0, current: '', nextAt: 0, lastError: '' }
 let sentToday = 3
-let settings = { tgApiId: 0, hasApiHash: false, tgFolderId: 0, tgFolderName: '', historyLimit: 200, autoSync: true, dailyLimit: 20, template: '{name}, здравствуйте! Это Тимур, SINAPS. Делаю ботов и ИИ-автоматизацию для бизнеса: запись клиентов, ответы 24/7, заявки сразу в таблицу. Если есть что автоматизировать — подскажу бесплатно. Актуально?' }
+let settings = { background: false, tgApiId: 0, hasApiHash: false, tgFolderId: 0, tgFolderName: '', historyLimit: 200, autoSync: true, dailyLimit: 20, template: '{name}, здравствуйте! Это Тимур, SINAPS. Делаю ботов и ИИ-автоматизацию для бизнеса: запись клиентов, ответы 24/7, заявки сразу в таблицу. Если есть что автоматизировать — подскажу бесплатно. Актуально?' }
 const setStatus = (s) => { status = s; emit('tg:status', s) }
 
 
@@ -296,13 +297,27 @@ export const mock = {
     emit('message:deleted', { chatId, removed: [msgId], marked: [] }); emit('chats:changed')
   },
   MaxStatus: async () => mx,
+  MaxLoginPhone: async () => new Promise((resolve, reject) => {
+    demoLogin = { resolve, reject }
+    mx = { busy: true, codeLength: 6 }
+    emit('max:status', mx)
+  }),
+  MaxCode: async () => {
+    demoLogin?.resolve(await mock.MaxDialogs())
+    demoLogin = null
+  },
   MaxDialogs: async () => {
     mx = { saved: true, name: 'Демо MAX' }
     emit('max:status', mx)
     return maxDemo.map(r => ({ ...r, inCrm: chats.some(c => c.channel === 'max' && c.extId === r.key) }))
   },
   MaxForget: async () => { mx = {}; emit('max:status', mx) },
-  MaxCancel: async () => {},
+  MaxCancel: async () => {
+    demoLogin?.reject(new Error('context canceled'))
+    demoLogin = null
+    mx = {}
+    emit('max:status', mx)
+  },
   MaxSync: async () => ({ chats: chats.filter(c => c.channel === 'max').length, newMessages: 0 }),
   MaxImport: async keys => {
     let added = 0

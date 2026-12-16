@@ -51,6 +51,12 @@ func (w *wire) call(ctx context.Context, op int, payload args, out any) error {
 		}
 		var result struct{ Error json.RawMessage }
 		if b[1] == 3 || json.Unmarshal(raw, &result) != nil || len(result.Error) > 0 && string(result.Error) != "null" {
+			if op == 17 {
+				return errors.New("MAX отклонил запрос кода. Проверьте номер или используйте QR")
+			}
+			if op == 18 {
+				return errors.New("MAX не подтвердил код. Начните вход заново")
+			}
 			if op == 289 {
 				return errors.New("QR-код недействителен. Запросите новый код")
 			}
@@ -131,13 +137,18 @@ func authorize(ctx context.Context, call callFunc, ask func(context.Context) (st
 }
 
 func completeLogin(ctx context.Context, call callFunc, ask func(context.Context) (string, error), track args) (string, error) {
+	return finishAuth(ctx, call, ask, 291, track)
+}
+
+func finishAuth(ctx context.Context, call callFunc, ask func(context.Context) (string, error), op int, payload args) (string, error) {
 	type response struct {
+		TokenType         string
 		Token             string
 		TokenAttrs        struct{ Login struct{ Token string } }
 		PasswordChallenge *struct{ TrackID string }
 	}
 	var login response
-	if err := call(ctx, 291, track, &login); err != nil {
+	if err := call(ctx, op, payload, &login); err != nil {
 		return "", err
 	}
 	if challenge := login.PasswordChallenge; challenge != nil {
@@ -156,7 +167,7 @@ func completeLogin(ctx context.Context, call callFunc, ask func(context.Context)
 	if login.TokenAttrs.Login.Token != "" {
 		return login.TokenAttrs.Login.Token, nil
 	}
-	if login.Token != "" {
+	if login.Token != "" && (login.TokenType == "" || login.TokenType == "LOGIN") {
 		return login.Token, nil
 	}
 	return "", errors.New("MAX не выдал сессию")
