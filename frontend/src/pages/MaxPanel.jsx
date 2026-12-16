@@ -63,7 +63,8 @@ export default function MaxPanel({ mx, toast, done }) {
       <p className="hint">Откройте раздел «Устройства» в MAX на телефоне и отсканируйте код. Не передавайте его другим людям.</p>
     </div>}
     {mx.verifying && <div className="max-actions">
-      <p className="hint">Пройдите проверку MAX в браузере и вернитесь в CRM. Код и пароль вводите только здесь.</p>
+      <p className="hint">Если проверка в браузере не открывается, перейдите на QR. Запрос кода по телефону будет отменён.</p>
+      <button type="button" className="btn btn-primary" onClick={() => run(api.maxSwitchToQR)}>Перейти на QR</button>
       <button type="button" className="btn btn-sm" onClick={() => run(api.maxOpenVerification)}>Открыть проверку в браузере</button>
     </div>}
     {mx.codeLength > 0 && <form className="max-actions" onSubmit={e => {

@@ -29,17 +29,18 @@ type Status struct {
 	Name             string `json:"name"`
 }
 type Client struct {
-	OpenBrowser func(string)
-	verifyURL   string
-	st          *store.Store
-	path        string
-	emit        func(string, any)
-	mu          sync.Mutex
-	status      Status
-	cancel      context.CancelFunc
-	code        chan string
-	password    chan string
-	choices     []Choice
+	OpenBrowser  func(string)
+	verifyURL    string
+	verification chan verificationResult
+	st           *store.Store
+	path         string
+	emit         func(string, any)
+	mu           sync.Mutex
+	status       Status
+	cancel       context.CancelFunc
+	code         chan string
+	password     chan string
+	choices      []Choice
 }
 
 func New(st *store.Store, dir string, emit func(string, any)) *Client {
@@ -232,6 +233,10 @@ func (c *Client) list(ctx context.Context, phone string) ([]Choice, error) {
 		list = rows
 		return nil
 	})
+	if phone != "" && errors.Is(err, errUseQR) && ctx.Err() == nil {
+		// Start a distinct QR login after closing the phone connection.
+		return c.List(ctx)
+	}
 	return list, err
 }
 

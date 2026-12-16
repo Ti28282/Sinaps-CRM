@@ -89,3 +89,40 @@ func TestResponseErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestVerificationSwitchToQR(t *testing.T) {
+	for _, browser := range []bool{true, false} {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		c := New(nil, t.TempDir(), func(string, any) {})
+		c.OpenBrowser = func(page string) {
+			if !browser {
+				if err := c.SwitchToQR(); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			u, _ := url.Parse(page)
+			req, _ := http.NewRequest(http.MethodPost, page+"?qr=1", nil)
+			req.Header.Set("Origin", "http://"+u.Host)
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != 204 {
+				t.Fatal(resp.StatusCode)
+			}
+		}
+		call := func(_ context.Context, op int, p args, out any) error {
+			if op != 224 {
+				t.Fatal("unexpected code request", op)
+			}
+			return json.Unmarshal([]byte(`{"link":"https://id.vk.ru/verify"}`), out)
+		}
+		_, err := c.authorizePhone(ctx, call, "+70000000000")
+		cancel()
+		if !errors.Is(err, errUseQR) || c.Status().Verifying || c.SwitchToQR() == nil {
+			t.Fatal(err)
+		}
+	}
+}
