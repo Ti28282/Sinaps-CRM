@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import QRCode from 'qrcode'
+import { api, errText } from '../api.js'
+import { MaxIcon } from '../components/ui.jsx'
+
+export default function MaxPanel({ mx, toast, done }) {
+  const [qr, setQR] = useState('')
+  const [rows, setRows] = useState(null)
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState([])
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    setQR('')
+    if (mx.qr) QRCode.toDataURL(mx.qr, { width: 460, margin: 3 })
+      .then(url => { if (active) setQR(url) })
+      .catch(() => setError('Не удалось показать QR-код'))
+    return () => { active = false }
+  }, [mx.qr])
+
+  async function run(fn) {
+    setError('')
+    try { await fn() } catch (e) {
+      const msg = errText(e)
+      if (!msg.includes('context canceled')) setError(msg)
+    }
+  }
+  function list() {
+    return run(async () => {
+      setRows(null)
+      setQuery('')
+      setSelected([])
+      setRows(await api.maxDialogs())
+    })
+  }
+  function add() {
+    return run(async () => {
+      const r = await api.maxImport(selected)
+      toast(`MAX · чатов: ${r.chats}, новых сообщений: ${r.newMessages}`)
+      done()
+    })
+  }
+  function forget() {
+    if (!window.confirm('Удалить сессию MAX с компьютера? Импортированные чаты останутся в CRM. Для полного отзыва доступа завершите сеанс в MAX на телефоне.')) return
+    run(async () => { await api.maxForget(); setRows(null); setSelected([]) })
+  }
+  const filtered = rows?.filter(r => r.name.toLowerCase().includes(query.trim().toLowerCase()))
+  return <section className="panel">
+    <div className="panel-head">
+      <div className="panel-ico max-icon"><MaxIcon size={24} /></div>
+      <div><h2>MAX</h2><div className="hint">{mx.name || 'Личный аккаунт · только чтение'}</div></div>
+      <span style={{ marginLeft: 'auto' }} className={'chip ' + (mx.saved ? 'chip-ok' : 'chip-muted')}>
+        {mx.qr ? 'Ждёт QR' : mx.busy ? 'Загрузка…' : mx.saved ? 'Сессия сохранена' : 'Не подключён'}
+      </span>
+    </div>
+    <p className="hint">В CRM сохранятся только выбранные личные диалоги. Текст загружается по запросу, вложения обозначаются в переписке. Подключение неофициальное, возможны ограничения MAX.</p>
+    {error && <p role="alert" className="hint" style={{ color: 'var(--danger)' }}>{error}</p>}
+    {mx.qr && <div>
+      {qr && <img width="230" height="230" alt="QR-код для входа в MAX" src={qr} />}
+      <p className="hint">Откройте раздел «Устройства» в MAX на телефоне и отсканируйте код. Не передавайте его другим людям.</p>
+    </div>}
+    {mx.passwordRequired && <form className="max-actions" onSubmit={e => {
+      e.preventDefault()
+      const password = e.currentTarget.elements.password.value
+      e.currentTarget.reset()
+      run(() => api.maxPassword(password))
+    }}>
+      <input className="input" name="password" type="password" autoComplete="off" required placeholder="Пароль двухфакторной защиты MAX" />
+      <button className="btn btn-primary">Подтвердить вход</button>
+    </form>}
+    <div className="max-actions">
+      {mx.busy ? <button className="btn" onClick={() => run(api.maxCancel)}>Отменить</button> : <>
+        <button className="btn btn-primary" onClick={list}>{mx.saved ? 'Выбрать чаты' : 'Войти в MAX по QR'}</button>
+        {mx.saved && <button className="btn btn-sm" onClick={forget}>Удалить сессию</button>}
+      </>}
+    </div>
+    {rows && mx.saved && <>
+      <input type="search" className="input" placeholder="Поиск по имени в MAX" value={query} onChange={e => setQuery(e.target.value)} />
+      <div className="max-list">
+        {!filtered.length && <span className="hint">Диалоги не найдены</span>}
+        {filtered.map(r => <label className="check" key={r.key}>
+          <input type="checkbox" disabled={mx.busy} checked={selected.includes(r.key)}
+            onChange={e => setSelected(e.target.checked ? [...selected, r.key] : selected.filter(k => k !== r.key))} />
+          <span>{r.name}</span>{r.inCrm && <small className="hint">В CRM</small>}
+        </label>)}
+      </div>
+      <button className="btn btn-primary" disabled={mx.busy || !selected.length} onClick={add}>Загрузить в CRM · {selected.length}</button>
+    </>}
+  </section>
+}

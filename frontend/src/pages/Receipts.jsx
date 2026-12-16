@@ -156,7 +156,7 @@ export default function Receipts({ toast, chats, openChat, focus }) {
           {rep.top.map((t) => (
             <button key={t.chatId} type="button" className="top-row" aria-pressed={chatId === t.chatId} onClick={() => setChatId(chatId === t.chatId ? 0 : t.chatId)}>
               <span className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-                <span className="top-name">{t.title} <span className={'ch-mini ' + t.channel}>{t.channel === 'wa' ? 'WA' : 'TG'}</span></span>
+                <span className="top-name">{t.title} <span className={'ch-mini ' + t.channel}>{t.channel === 'max' ? 'MAX' : t.channel === 'wa' ? 'WA' : 'TG'}</span></span>
                 <span className="mono">{money(t.sum, cur)}</span>
               </span>
               <span className="top-bar"><i style={{ width: `${(t.sum / topMax) * 100}%` }} /></span>
@@ -189,7 +189,7 @@ export default function Receipts({ toast, chats, openChat, focus }) {
                     <td className="muted nowrap">{new Date(r.paidAt * 1000).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' })}</td>
                     <td className="nowrap">
                       <button type="button" className="link-btn" onClick={() => openChat(r.chatId)}>{r.chatTitle}</button>
-                      <span className={'ch-mini ' + r.channel}>{r.channel === 'wa' ? 'WA' : 'TG'}</span>
+                      <span className={'ch-mini ' + r.channel}>{r.channel === 'max' ? 'MAX' : r.channel === 'wa' ? 'WA' : 'TG'}</span>
                     </td>
                     <td>
                       <div className="rc-parts">
@@ -520,7 +520,7 @@ function ClientPicker({ chats, value, onChange }) {
               <button key={c.id} type="button" role="option" aria-selected={c.id === value} className="picker-opt"
                 onClick={() => { onChange(c.id); setOpen(false); setQ('') }}>
                 <Avatar chat={c} size={30} />
-                <span className="picker-name">{c.title} <span className={'ch-mini ' + c.channel}>{c.channel === 'wa' ? 'WA' : c.channel === 'tg' ? 'TG' : ''}</span></span>
+                <span className="picker-name">{c.title} <span className={'ch-mini ' + c.channel}>{c.channel === 'max' ? 'MAX' : c.channel === 'wa' ? 'WA' : c.channel === 'tg' ? 'TG' : ''}</span></span>
                 <span className="picker-stage">{stageTitle(c.stage)}</span>
               </button>
             ))}

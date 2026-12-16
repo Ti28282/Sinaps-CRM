@@ -752,3 +752,12 @@ tr.flash td { animation: flash-row 2.2s ease-out; }
   .search-box { height: calc(100vh - 24px); }
   .search-preview { display: none; }
 }
+
+.max-icon { background: linear-gradient(135deg,#14b5ff,#5145ef 62%,#952cee); color: white; }
+.chip-max, .ch-mini.max { background: #8268ff26; color: #b7a9ff; }
+[data-theme="light"] .chip-max, [data-theme="light"] .ch-mini.max { color: #5433bd; }
+.max-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.max-list { max-height: 280px; overflow: auto; }
+.max-list label { padding: 9px 4px; overflow-wrap: anywhere; }
+.max-list input { flex-shrink: 0; }
+.max-list small { margin-left: auto; white-space: nowrap; }

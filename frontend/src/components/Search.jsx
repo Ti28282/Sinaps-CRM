@@ -8,7 +8,7 @@ import { Avatar, Icon } from './ui.jsx'
 const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е')
 const words = (q) => norm(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const stageTitle = (id) => STAGES.find((s) => s.id === id)?.title || ''
-const chName = (ch) => (ch === 'wa' ? 'WhatsApp' : ch === 'tg' ? 'Telegram' : ch === 'manual' ? 'Из файла' : '')
+const chName = (ch) => (ch === 'max' ? 'MAX' : ch === 'wa' ? 'WhatsApp' : ch === 'tg' ? 'Telegram' : ch === 'manual' ? 'Из файла' : '')
 const kb = (n) => (!n ? '' : n >= 1 << 20 ? (n / (1 << 20)).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ')
 const day = (unix) => new Date(unix * 1000).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
 const RECEIPT_ST = { paid: 'оплачен', wait: 'ожидает', refund: 'возврат' }
@@ -28,7 +28,7 @@ const PAGES = [
   { page: 'pipeline', title: 'Воронка', text: 'Клиенты по этапам' },
   { page: 'chats', title: 'Диалоги', text: 'Переписка с клиентами' },
   { page: 'broadcast', title: 'Рассылки', text: 'Шаблон и отправка по воронке' },
-  { page: 'connect', title: 'Подключения', text: 'Telegram, WhatsApp, Gmail' },
+  { page: 'connect', title: 'Подключения', text: 'Telegram, WhatsApp, MAX, Gmail' },
   { page: 'settings', tab: 'appearance', title: 'Настройки → Внешний вид', text: 'Тёмная и светлая тема' },
   { page: 'settings', tab: 'sync', title: 'Настройки → Синхронизация', text: 'Папка Telegram, подтягивание сообщений' },
   { page: 'settings', tab: 'data', title: 'Настройки → Данные', text: 'Экспорт, импорт, резервная копия' },
@@ -219,7 +219,7 @@ export default function Search({ close, chats, plugins, toast, openChat, openRec
               </div>
             )}
             {nothing && (
-              <div className="search-empty">Ничего не нашли по «{q}».<br />Ищем только то, что уже есть в CRM: в Telegram и WhatsApp запросов нет.</div>
+              <div className="search-empty">Ничего не нашли по «{q}».<br />Ищем только то, что уже есть в CRM: в Telegram, MAX и WhatsApp запросов нет.</div>
             )}
             {groups.map((g) => (
               <div key={g.id} className="search-group">

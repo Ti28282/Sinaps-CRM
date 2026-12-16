@@ -84,6 +84,8 @@ function demoSearch(q) {
 let savedTheme = 'dark'
 try { savedTheme = localStorage.getItem('sinaps-theme') || 'dark' } catch {}
 const hiddenExt = new Set()
+let mx = {}
+const maxDemo = [{ key: '17:18', name: 'Студия Линия' }, { key: '17:19', name: 'Елена' }]
 let waStatus = { state: 'off' }
 const setWa = (s) => { waStatus = s; emit('wa:status', s) }
 const waKnown = [
@@ -292,6 +294,28 @@ export const mock = {
   RemoveMessage: async (chatId, msgId) => {
     messages[chatId] = messages[chatId].filter((m) => m.msgId !== msgId)
     emit('message:deleted', { chatId, removed: [msgId], marked: [] }); emit('chats:changed')
+  },
+  MaxStatus: async () => mx,
+  MaxDialogs: async () => {
+    mx = { saved: true, name: 'Демо MAX' }
+    emit('max:status', mx)
+    return maxDemo.map(r => ({ ...r, inCrm: chats.some(c => c.channel === 'max' && c.extId === r.key) }))
+  },
+  MaxForget: async () => { mx = {}; emit('max:status', mx) },
+  MaxCancel: async () => {},
+  MaxSync: async () => ({ chats: chats.filter(c => c.channel === 'max').length, newMessages: 0 }),
+  MaxImport: async keys => {
+    let added = 0
+    for (const row of maxDemo) {
+      if (!keys.includes(row.key) || chats.some(c => c.extId === row.key)) continue
+      const id = Math.max(0, ...chats.map(c => c.id)) + 1
+      const lastMsg = 'Когда можно посмотреть демонстрацию?'
+      chats.push({ id, channel: 'max', extId: row.key, kind: 'user', title: row.name, username: '', phone: '', stage: 'new', amount: 0, nextStep: '', note: '', tags: '', unread: false, lastMsg, lastAt: now, lastOut: false, createdAt: now })
+      messages[id] = [{ id: ++nextMsg, chatId: id, msgId: nextMsg, out: false, text: lastMsg, date: now }]
+      added++
+    }
+    emit('chats:changed')
+    return { chats: keys.length, newMessages: added }
   },
   WaStatus: async () => waStatus,
   WaConnect: async () => {

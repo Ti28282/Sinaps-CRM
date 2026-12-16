@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, on, isDemo, errText, pluginOn } from './api.js'
-import { Icon, MailIcon, TgIcon, WaIcon } from './components/ui.jsx'
+import { Icon, MaxIcon, MailIcon, TgIcon, WaIcon } from './components/ui.jsx'
 import Pipeline from './pages/Pipeline.jsx'
 import Chats from './pages/Chats.jsx'
 import Broadcast from './pages/Broadcast.jsx'
@@ -29,6 +29,7 @@ export default function App() {
   const [openChat, setOpenChat] = useState(null)
   const [chats, setChats] = useState([])
   const [tg, setTg] = useState({ state: 'no_keys' })
+  const [mx, setMx] = useState({})
   const [wa, setWa] = useState({ state: 'off' })
   const [settings, setSettings] = useState(null)
   const [plugins, setPlugins] = useState(null)
@@ -60,12 +61,14 @@ export default function App() {
     reload()
     reloadSettings()
     api.tgStatus().then(setTg)
+    api.maxStatus().then(setMx)
     api.waStatus().then(setWa)
     api.plugins().then(setPlugins).catch(() => {})
     const offs = [
       on('plugins:changed', setPlugins),
       on('tg:status', setTg),
       on('wa:status', setWa),
+      on('max:status', setMx),
       on('chats:changed', reload),
       on('sync:warn', (m) => toast(m, 'err')),
       on('sync:done', (r) => r?.newMessages && toast(`Подтянуто новых сообщений: ${r.newMessages}`)),
@@ -172,6 +175,14 @@ export default function App() {
             <span className="dot" role="img" aria-label={wa.state === 'ready' ? 'Подключён' : 'Не подключён'}
               style={{ background: wa.state === 'ready' ? 'var(--accent)' : 'var(--off)' }} />
           </div>
+          <div className="source">
+            <div className="source-ico max-icon"><MaxIcon /></div>
+            <div>
+              <div className="source-name">MAX</div>
+              <div className="source-sub">{mx.qr ? 'Ждёт QR' : mx.busy ? 'Загрузка…' : mx.saved ? `Чатов: ${chats.filter(c => c.channel === 'max').length}` : 'Не подключён'}</div>
+            </div>
+            <span className="dot" style={{ background: mx.saved ? 'var(--accent)' : 'var(--off)' }} />
+          </div>
           <div className="source soon">
             <div className="source-ico" style={{ background: 'var(--mail)' }}><MailIcon /></div>
             <div>
@@ -183,13 +194,13 @@ export default function App() {
       </aside>
 
       <main className="main">
-        {page === 'pipeline' && <Pipeline chats={chats} tg={tg} toast={toast} openChat={(id) => go('chats', id)} />}
+        {page === 'pipeline' && <Pipeline mx={mx} chats={chats} tg={tg} toast={toast} openChat={(id) => go('chats', id)} />}
         {page === 'chats' && <Chats chats={chats} openId={openChat} setOpenId={setOpenChat} toast={toast} tg={tg} wa={wa} plugins={plugins} focus={chatFocus} />}
         {page === 'broadcast' && <Broadcast chats={chats} settings={settings} reloadSettings={reloadSettings} tg={tg} toast={toast} />}
         {page === 'settings' && <Settings settings={settings} reloadSettings={reloadSettings} toast={toast} plugins={plugins} setPlugins={setPlugins} openPage={go} tab={settingsTab} />}
         {page === 'cheki' && pluginOn(plugins, 'cheki') && <Receipts toast={toast} chats={chats} openChat={(id) => go('chats', id)} focus={receiptFocus} />}
         {page === 'notify' && pluginOn(plugins, 'notify') && <Notify toast={toast} plugins={plugins} />}
-        {page === 'connect' && <Connect tg={tg} wa={wa} settings={settings} reloadSettings={reloadSettings} toast={toast} done={() => go('pipeline')} />}
+        {page === 'connect' && <Connect mx={mx} tg={tg} wa={wa} settings={settings} reloadSettings={reloadSettings} toast={toast} done={() => go('pipeline')} />}
       </main>
 
       {searchOpen && <Search close={() => setSearchOpen(false)} chats={chats} plugins={plugins} toast={toast} {...searchTo} />}

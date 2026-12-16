@@ -30,6 +30,9 @@ var clientCols = []string{
 }
 
 func channelTitle(c string) string {
+	if c == "max" {
+		return "MAX"
+	}
 	switch c {
 	case "tg":
 		return "Telegram"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import MaxPanel from './MaxPanel.jsx'
 import QRCode from 'qrcode'
 import { api, on, errText } from '../api.js'
 import { Icon, MailIcon, TgIcon, WaIcon } from '../components/ui.jsx'
@@ -14,7 +15,7 @@ const STATE_LABEL = {
   error: ['Ошибка', 'chip-muted'],
 }
 
-export default function Connect({ tg, wa, settings, reloadSettings, toast, done }) {
+export default function Connect({ mx, tg, wa, settings, reloadSettings, toast, done }) {
   const [label, cls] = STATE_LABEL[tg.state] || STATE_LABEL.no_keys
   return (
     <div className="page">
@@ -23,7 +24,7 @@ export default function Connect({ tg, wa, settings, reloadSettings, toast, done 
           <div className="eyebrow" style={{ color: 'var(--accent-text)' }}>Подключения</div>
           <h1 style={{ margin: '10px 0 0', fontSize: 34, fontWeight: 600, letterSpacing: '-.02em' }}>Подключите каналы связи</h1>
           <p className="hint" style={{ marginTop: 10, maxWidth: 620, fontSize: 15 }}>
-            CRM берёт только выбранное: папку Telegram и отмеченные вручную чаты WhatsApp. Личные переписки не попадают, база хранится у вас на компьютере.
+            CRM берёт только выбранное: папку Telegram и отмеченные вручную чаты WhatsApp и MAX. База хранится у вас на компьютере.
           </p>
         </div>
 
@@ -42,6 +43,7 @@ export default function Connect({ tg, wa, settings, reloadSettings, toast, done 
           </section>
 
           <WaPanel wa={wa} toast={toast} />
+          <MaxPanel mx={mx} toast={toast} done={done} />
 
           <section className="panel soon">
             <div className="panel-head">

@@ -1052,6 +1052,9 @@ func validStage(s string) bool {
 }
 
 func channelName(c string) string {
+	if c == "max" {
+		return "MAX"
+	}
 	if c == "wa" {
 		return "WhatsApp"
 	}

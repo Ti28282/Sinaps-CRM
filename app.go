@@ -20,6 +20,7 @@ import (
 
 	"sinaps-crm/internal/config"
 	"sinaps-crm/internal/dataio"
+	"sinaps-crm/internal/maxchat"
 	"sinaps-crm/internal/plugins"
 	"sinaps-crm/internal/store"
 	"sinaps-crm/internal/telegram"
@@ -36,6 +37,7 @@ type App struct {
 	st      *store.Store
 	tg      *telegram.Client
 	wa      *whatsapp.Client
+	mx      *maxchat.Client
 	cfg     *config.Store
 
 	autoOnce sync.Once
@@ -74,6 +76,7 @@ func (a *App) startup(ctx context.Context) {
 	}
 	a.tg = telegram.New(a.st, a.dataDir, a.emit)
 	a.wa = whatsapp.New(a.st, a.dataDir, a.emit)
+	a.mx = maxchat.New(a.st, a.dataDir, a.emit)
 	if a.wa.HasSession() { // подключались раньше — восстанавливаем без QR
 		go func() { _ = a.wa.Start(ctx) }()
 	}
@@ -105,6 +108,9 @@ func (a *App) shutdown(ctx context.Context) {
 	a.StopBroadcast()
 	if a.tg != nil {
 		a.tg.Stop()
+	}
+	if a.mx != nil {
+		a.mx.Cancel()
 	}
 	if a.wa != nil {
 		a.wa.Stop()
@@ -560,6 +566,9 @@ func (a *App) runBroadcast(ctx context.Context, tpl string, ids []int64) {
 		if err != nil {
 			continue
 		}
+		if c.Channel != "tg" {
+			continue
+		}
 		a.setBC(func(s *broadcastState) { s.Current, s.NextAt = c.Title, 0 })
 
 		err = a.tg.Send(ctx, c, render(tpl, c))
@@ -679,6 +688,9 @@ func (a *App) SendFile(chatID int64, path, caption string, asPhoto bool) error {
 		return err
 	}
 	last := time.Time{}
+	if c.Channel == "max" {
+		return errors.New("MAX доступен только для чтения")
+	}
 	send := a.tg.SendFile
 	if c.Channel == "wa" {
 		send = a.wa.SendFile
@@ -874,6 +886,9 @@ func (a *App) ShowInFolder(path string) error { return openPath(filepath.Dir(pat
 // ---------- маршрутизация по каналу ----------
 
 func (a *App) sendText(c store.Chat, text string) error {
+	if c.Channel == "max" {
+		return errors.New("MAX доступен только для чтения")
+	}
 	switch c.Channel {
 	case "wa":
 		return a.wa.Send(a.ctx, c, text)
@@ -884,6 +899,9 @@ func (a *App) sendText(c store.Chat, text string) error {
 }
 
 func (a *App) downloadMedia(ctx context.Context, c store.Chat, m store.Message, path string) error {
+	if c.Channel == "max" {
+		return errors.New("вложения MAX не загружаются")
+	}
 	if c.Channel == "wa" {
 		return a.wa.DownloadMedia(ctx, m, path)
 	}

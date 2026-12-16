@@ -31,7 +31,7 @@ export default function Chats({ chats, openId, setOpenId, toast, tg, wa, plugins
             <button key={c.id} type="button" className="chat-item" aria-current={c.id === openId} onClick={() => { setOpenId(c.id); setView('thread'); setCardOpen(false) }}>
               <div className="ava-wrap">
                 <Avatar chat={c} size={40} />
-                <span className="ava-ch" style={{ background: c.channel === 'wa' ? 'var(--wa)' : 'var(--tg)' }} aria-hidden="true" />
+                <span className="ava-ch" style={{ background: c.channel === 'max' ? '#7656ee' : c.channel === 'wa' ? 'var(--wa)' : 'var(--tg)' }} aria-hidden="true" />
               </div>
               <div className="meta">
                 <div className="line1"><span className="name">{c.title}</span><span className="t">{when(c.lastAt)}</span></div>
@@ -155,7 +155,7 @@ function Thread({ id, toast, tg, wa, cheki, onDeleted, onBack, cardOpen, toggleC
 
   if (!view) return <div className="empty">Загрузка…</div>
   const c = view.chat
-  const net = c.channel === 'wa' ? { name: 'WhatsApp', ready: wa?.state === 'ready' } : { name: 'Telegram', ready: tg.state === 'ready' }
+  const net = c.channel === 'max' ? { name: 'MAX', ready: false } : c.channel === 'wa' ? { name: 'WhatsApp', ready: wa?.state === 'ready' } : { name: 'Telegram', ready: tg.state === 'ready' }
   const canSend = c.channel !== 'manual' && net.ready // лиды из файла — без мессенджера
   const receipts = cheki && view.receipts ? view.receipts : null
 
@@ -212,7 +212,7 @@ function Thread({ id, toast, tg, wa, cheki, onDeleted, onBack, cardOpen, toggleC
           <Avatar chat={c} size={44} />
           <div style={{ minWidth: 0 }}>
             <h2>{c.title}</h2>
-            <div className="sub">{c.channel === 'wa' ? 'WhatsApp' : 'Telegram'}{c.username ? ` · @${c.username}` : ''}{c.phone ? ` · +${c.phone}` : ''}</div>
+            <div className="sub">{net.name}{c.username ? ` · @${c.username}` : ''}{c.phone ? ` · +${c.phone}` : ''}</div>
           </div>
           <div className="row" style={{ marginLeft: 'auto', flexWrap: 'nowrap' }}>
             <button type="button" className="btn btn-sm only-narrow" aria-pressed={cardOpen} onClick={toggleCard}><Icon name="card" size={16} /> Карточка</button>
@@ -290,7 +290,7 @@ function Thread({ id, toast, tg, wa, cheki, onDeleted, onBack, cardOpen, toggleC
           </div>
         )}
 
-        <div className="composer">
+         {c.channel === 'max' ? <div className="composer hint">MAX · Только чтение. Для ответа откройте MAX на телефоне.</div> : <div className="composer">
           <button type="button" className="icon-btn" style={{ height: 52, width: 52, borderRadius: 14, flexShrink: 0 }}
             aria-label="Прикрепить файл" title="Прикрепить файл (до 1,5 ГБ)" onClick={chooseFile} disabled={sending || !canSend}>
             <Icon name="clip" size={20} />
@@ -304,7 +304,7 @@ function Thread({ id, toast, tg, wa, cheki, onDeleted, onBack, cardOpen, toggleC
           <button type="button" className="send-btn" aria-label="Отправить" onClick={send} disabled={sending || (!text.trim() && !attach) || !canSend}>
             <Icon name="arrow" size={20} />
           </button>
-        </div>
+        </div>}
       </section>
 
       <ClientCard key={c.id + ':' + c.stage + ':' + c.amount} chat={c} events={view.events} patch={patch} receipts={receipts} close={toggleCard} />

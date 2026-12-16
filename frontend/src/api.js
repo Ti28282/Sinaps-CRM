@@ -17,6 +17,13 @@ export function on(event, cb) {
 }
 
 export const api = {
+  maxStatus: () => call('MaxStatus'),
+  maxDialogs: () => call('MaxDialogs'),
+  maxPassword: p => call('MaxPassword', p),
+  maxCancel: () => call('MaxCancel'),
+  maxForget: () => call('MaxForget'),
+  maxImport: keys => call('MaxImport', keys),
+  maxSync: () => call('MaxSync'),
   info: () => call('GetInfo'),
   openDataDir: () => call('OpenDataDir'),
   settings: () => call('GetSettings'),

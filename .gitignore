@@ -6,3 +6,6 @@ frontend/wailsjs
 *.db
 tg-session.json
 .vscode/*frontend/package.json.md5
+
+max-session.json
+.max-session-*

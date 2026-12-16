@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, STAGES, errText, money, when } from '../api.js'
 import { Avatar, ChannelChip, Icon } from '../components/ui.jsx'
 
-export default function Pipeline({ chats, tg, toast, openChat }) {
+export default function Pipeline({ mx, chats, tg, toast, openChat }) {
   const [channel, setChannel] = useState('all')
   const [q, setQ] = useState('')
   const [dragId, setDragId] = useState(null)
@@ -78,11 +78,18 @@ export default function Pipeline({ chats, tg, toast, openChat }) {
     try { await api.updateChat(id, { stage }) } catch (e) { toast(errText(e), 'err') }
   }
 
+  const syncMax = mx.saved && (channel === 'max' || channel === 'all') && chats.some(c => c.channel === 'max')
+  const syncTg = tg.state === 'ready' && (channel === 'tg' || channel === 'all')
   async function sync() {
     setSyncing(true)
     try {
-      const r = await api.resync()
-      toast(`Синхронизировано: ${r.chats} чатов, новых сообщений ${r.newMessages}`)
+      const tasks = []
+      if (syncTg) tasks.push(api.resync())
+      if (syncMax) tasks.push(api.maxSync())
+      const results = await Promise.allSettled(tasks)
+      const errors = results.filter(r => r.status === 'rejected')
+      const added = results.reduce((n, r) => n + (r.value?.newMessages || 0), 0)
+      toast([`Новых сообщений: ${added}`, ...errors.map(e => errText(e.reason))].join(' · '), errors.length ? 'err' : undefined)
     } catch (e) { toast(errText(e), 'err') } finally { setSyncing(false) }
   }
 
@@ -91,7 +98,7 @@ export default function Pipeline({ chats, tg, toast, openChat }) {
       <header className="page-head">
         <div>
           <h1>Воронка</h1>
-          <p>Все чаты из папки клиентов в одном месте</p>
+          <p>Выбранные чаты клиентов в одном месте</p>
         </div>
         <div className="row">
           <label className="search">
@@ -99,7 +106,7 @@ export default function Pipeline({ chats, tg, toast, openChat }) {
             <span className="sr">Поиск клиентов</span>
             <input type="search" placeholder="Поиск по имени, сообщению, заметке" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
-          <button type="button" className="btn" onClick={sync} disabled={syncing || tg.state !== 'ready'}>
+          <button type="button" className="btn" onClick={sync} disabled={syncing || (syncMax && mx.busy) || (!syncMax && !syncTg)}>
             <Icon name="sync" size={16} /> {syncing ? 'Синхронизация…' : 'Синхронизировать'}
           </button>
         </div>
@@ -114,7 +121,7 @@ export default function Pipeline({ chats, tg, toast, openChat }) {
 
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div className="seg" role="group" aria-label="Канал">
-          {[['all', 'Все каналы'], ['tg', 'Telegram'], ['wa', 'WhatsApp'], ['mail', 'Gmail']].map(([id, label]) => (
+          {[['all', 'Все каналы'], ['tg', 'Telegram'], ['wa', 'WhatsApp'], ['max', 'MAX'], ['mail', 'Gmail']].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={channel === id} onClick={() => setChannel(id)}>{label}</button>
           ))}
         </div>
